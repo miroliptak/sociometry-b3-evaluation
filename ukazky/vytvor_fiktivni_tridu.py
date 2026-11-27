@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Vytvoří ukázkové soubory z VYMYŠLENÉ třídy (žádná skutečná data):
+Vytvoří ukázkovou vyplněnou vstupní šablonu z VYMYŠLENÉ třídy (žádná skutečná data):
   - Ukázka – vyplněná vstupní šablona (fiktivní třída).xlsx
-  - Ukázka – vyhodnocovací arch B-3 (fiktivní třída).xlsx
-  - Ukázka – vyhodnocovací arch B-3 (fiktivní třída, anonymizovaný).xlsx
+  - s přepínačem --arch i vyhodnocovací arch této vymyšlené třídy
 
-Spuštění ze složky aplikace:  py ukazky/vytvor_fiktivni_tridu.py
+Spuštění ze složky aplikace:  py ukazky/vytvor_fiktivni_tridu.py [--arch]
 """
 import os
 import random
@@ -84,8 +83,6 @@ def fiktivni_trida(seed=7):
 if __name__ == "__main__":
     t = fiktivni_trida()
     S.uloz_do_sablony(t, os.path.join(TU, "Ukázka – vyplněná vstupní šablona (fiktivní třída).xlsx"))
-    S.vytvor_arch(fiktivni_trida(), os.path.join(TU, "Ukázka – vyhodnocovací arch B-3 (fiktivní třída).xlsx"))
-    ta = fiktivni_trida()
-    S.anonymizuj(ta)
-    S.vytvor_arch(ta, os.path.join(TU, "Ukázka – vyhodnocovací arch B-3 (fiktivní třída, anonymizovaný).xlsx"))
+    if "--arch" in sys.argv:
+        S.vytvor_arch(fiktivni_trida(), os.path.join(TU, "Ukázka – vyhodnocovací arch B-3 (fiktivní třída).xlsx"))
     print("Hotovo:", len(t.zaci), "žáků,", len(t.dotazniky), "dotazníků")

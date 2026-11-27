@@ -794,7 +794,7 @@ def vytvor_arch(t, out_path):
     for d in dots:
         rows = [str(i + 1) for i, v in enumerate(d.ot4) if v is None]
         if rows:
-            prijmeni = d.jmeno.split(" ")[0]
+            prijmeni = d.jmeno if kod_cislo(d.jmeno) else d.jmeno.split(" ")[0]
             prazdne.append(f"{prijmeni} ř.{', '.join(rows)}")
     txt15 = ("% počítáno z platných odpovědí v řádku (prázdné = bez odpovědi: " + "; ".join(prazdne) + ")."
              if prazdne else "% počítáno z platných odpovědí v řádku (všichni odpověděli ve všech řádcích).")

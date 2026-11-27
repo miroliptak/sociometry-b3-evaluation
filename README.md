@@ -31,8 +31,9 @@ quantitative part of the evaluation.
 5. Select the filled template and click **Vytvořit arch** (create sheet). Tick
    **Anonymizovat** to get codes instead of names plus a separate key file.
 
-Examples of a filled template and of finished sheets (with names and anonymized) are in
-`ukazky/`. They come from a **fictional class**: no names or answers belong to real pupils.
+`ukazky/` contains a filled input template from a **fictional class** and the evaluation sheet
+of a **real class**, anonymized down to the numbers needed for the calculation: names replaced
+by codes in random order, no class name, date, gender or free-text notes.
 The user interface and the detailed guide ([NÁVOD.txt](NÁVOD.txt)) are in Czech.
 
 ## What the calculation is based on
@@ -201,12 +202,11 @@ platí tato pravidla:
 
 - `Prázdný dotazník B-3.pdf` – dotazník, ke kterému aplikace patří
 - `Vstupní šablona B-3 (prázdná).xlsx`
-- `Ukázka – vyplněná vstupní šablona (fiktivní třída).xlsx`
-- `Ukázka – vyhodnocovací arch B-3 (fiktivní třída).xlsx`
-- `Ukázka – vyhodnocovací arch B-3 (fiktivní třída, anonymizovaný).xlsx`
-- `vytvor_fiktivni_tridu.py` – skript, který ukázky vytvoří
-
-Ukázky jsou z **vymyšlené třídy** – jména ani odpovědi nepatří skutečným žákům.
+- `Ukázka – vyplněná vstupní šablona (fiktivní třída).xlsx` – formát vstupu na **vymyšlené**
+  třídě (vytvoří ji `vytvor_fiktivni_tridu.py`)
+- `Ukázka – vyhodnocovací arch B-3 (skutečná třída, anonymizovaný).xlsx` – arch skutečně
+  vyhodnocené třídy, ze kterého je odstraněno vše kromě čísel potřebných k výpočtu: jména jsou
+  nahrazena kódy v náhodném pořadí, chybí název třídy, datum, pohlaví i všechny volné poznámky.
 
 ## Ochrana osobních údajů
 
