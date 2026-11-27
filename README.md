@@ -4,9 +4,9 @@
 
 A local Windows script that takes data from hand-filled B-3 sociometric questionnaires and
 calculates all of their quantitative parts automatically: choice scores, orbits, mutual choices,
-social impact (Σ), social preference (φ) and class averages. It writes the results into a ready-to-use
-Excel evaluation sheet. The aim is to save the school psychologist time on the manual,
-quantitative part of the evaluation.
+social impact (Σ), social preference (φ) and class averages. It writes the results into a
+ready-to-use Excel evaluation sheet. The aim is to save the school psychologist time on the
+manual, quantitative part of the evaluation.
 
 - **Input:** answers transcribed from the paper questionnaires into an Excel template.
   Optionally they can be pre-filled from scans. The current prototype uses the Claude API for
@@ -20,21 +20,70 @@ quantitative part of the evaluation.
   (including the optional automatic transcription of scans) takes about 5 minutes, plus about
   20 minutes of checking. If the answers are transcribed by hand, that time comes on top.
 
+> The tool is used in Czech schools, so its user interface, the Excel sheets and the detailed
+> user guide ([NÁVOD.txt](NÁVOD.txt)) are in Czech. This README explains everything in English.
+
+## Output: the evaluation sheet
+
+One Excel file per class with 7 sheets. All results are Excel formulas, so correcting a single
+answer recalculates the whole file.
+
+| Sheet | Contents |
+|---|---|
+| Arch B-3 | Main sheet: positive feelings (Q5), self-assessment (Q3), view of the class (Q4), positive and negative choices, orbits, trait mentions (Q6), "+", "−", social impact (Σ), social preference (φ), preference rank |
+| Odpovědi | Transcribed answers – the only data source |
+| Volby ot1 / Volby ot2 | Matrices of positive / negative choices, points, orbits, mutual choices |
+| Souhrn třídy | Class summary: averages, Q4 and Q5 by row, Q3, indices for the sociogram |
+| Ot. 4, 5, 7 – procenta | Frequencies and percentages for Q4, Q5 and Q7 |
+| Nejistoty přepisu | Unclear places in the transcription |
+
+## Features
+
+- **Input:** a filled input template (class list + answers) or an existing evaluation sheet
+  (to regenerate it after corrections).
+- **Data checks:** warns about names that are not on the class list, invalid values, pupils
+  choosing themselves, etc.
+- **Anonymization:** codes *Žák 01, 02…* ("Pupil 01, 02…") instead of names, with a separate key
+  file. The template can also be filled with codes from the start, so names never enter the data.
+- **Scan transcription (optional, experimental):** scanned PDF questionnaires are read by the
+  Claude model via the API and pre-fill the template for review. Before sending, the name field
+  is blanked and a preview is shown for confirmation; the class list is not sent and names are
+  matched locally. PDFs that are not scanned questionnaires are skipped.
+- **Independent check:** `kontrola.py` recomputes the main sheet in Python and compares it with
+  the values calculated by Excel.
+
 ## Quick start
 
 1. Install Python 3.10 or newer from python.org.
-2. Double-click `Instalovat knihovnu pro přepis.bat` (installs the required libraries), or run
-   `py -m pip install -r requirements.txt`.
-3. Double-click `Spustit.bat` to open the app.
+2. Double-click `Instalovat knihovnu pro přepis.bat` ("install libraries"), or run
+   `py -m pip install -r requirements.txt`. Only `openpyxl` is needed to create sheets.
+3. Double-click `Spustit.bat` ("run") to open the app.
 4. Click **Nová prázdná šablona…** (new empty template), fill in the class list and the
-   answers, save it.
+   answers, and save it.
 5. Select the filled template and click **Vytvořit arch** (create sheet). Tick
-   **Anonymizovat** to get codes instead of names plus a separate key file.
+   **Anonymizovat** (anonymize) to get codes instead of names plus a separate key file.
 
-`ukazky/` contains a filled input template from a **fictional class** and the evaluation sheet
-of a **real class**, anonymized down to the numbers needed for the calculation: names replaced
-by codes in random order, no class name, date, gender or free-text notes.
-The user interface and the detailed guide ([NÁVOD.txt](NÁVOD.txt)) are in Czech.
+Command line:
+
+```
+py sociometrie.py input.xlsx [-o output.xlsx] [--seradit] [--anonym]
+py sociometrie.py --sablona empty_template.xlsx
+py sociometrie.py --prepis folder_with_pdfs [--seznam class_list.xlsx] [--jmena]
+py kontrola.py "evaluation_sheet.xlsx"
+```
+
+`--seradit` sorts the class list (boys, then girls, alphabetically), `--anonym` anonymizes the
+output, `--jmena` keeps names in the pre-filled template from scan transcription.
+
+### Scan transcription
+
+1. Create an API key at console.anthropic.com and add credit.
+2. In the app, choose the folder with the PDF questionnaires and paste the key (it is stored in
+   `%APPDATA%\Sociometrie\nastaveni.json`, outside the project folder).
+3. Optionally select a file with the official class list at the top. It stays on the computer.
+4. Click **Přepsat skeny** (transcribe scans), check the preview of the blanked name fields and
+   confirm. Cost: roughly USD 0.05–0.15 per questionnaire.
+5. Review the highlighted (yellow) rows against the originals, then create the sheet as usual.
 
 ## What the calculation is based on
 
@@ -44,10 +93,12 @@ rules:
 
 - Q1 / Q2 (positive / negative choices): 1st place = 3 points, 2nd = 2, 3rd = 1. Several names
   in one slot each get the points of that slot; the same name in several slots gets the average.
+- A choice counts only for an exact name from the class list. Several names in one answer are
+  separated by a semicolon.
 - Q4: score 0–5 (the desirable answers are no–no–yes–yes–yes). "Non-empathetic" = row 1 "yes"
   and row 2 "no".
 - Q5: the printed questionnaire uses a 1–6 scale, so the sum is 5–30 (the guide says 5–35 and
-  1–7).
+  1–7). Two circled numbers are recorded as their average (e.g. 3.5).
 - "+" = points from Q1 + marks in the first column of Q6; "−" = points from Q2 + marks in the
   second column of Q6.
 - Σ (social impact) = "+" plus "−"; φ (social preference) = "+" minus "−"; the preference rank
@@ -92,132 +143,39 @@ rules:
    free-text notes by hand before sharing.
 4. **Independent review:** have a second psychologist check one class end to end.
 
+## Examples (`ukazky/`)
+
+- `Prázdný dotazník B-3.pdf` – the blank B-3 questionnaire the tool is built for.
+- `Vstupní šablona B-3 (prázdná).xlsx` – the empty input template.
+- `Ukázka – vyplněná vstupní šablona (fiktivní třída).xlsx` – a filled input template for a
+  **fictional** class (created by `vytvor_fiktivni_tridu.py`).
+- `Ukázka – vyhodnocovací arch B-3 (skutečná třída, anonymizovaný).xlsx` – the evaluation sheet
+  of a **real** class, reduced to the numbers needed for the calculation: names replaced by codes
+  in random order; no class name, date, gender or free-text notes.
+
+## Privacy
+
+Scans, evaluation sheets and anonymization keys do **not** belong in the repository.
+`.gitignore` excludes all PDF and Excel files except the `ukazky/` folder. The API key is stored
+in `%APPDATA%\Sociometrie\nastaveni.json`, outside the repository. Scan transcription sends
+images of the questionnaires (with the name field blanked); classmates' names written in the
+answers are part of the data and the model sees them.
+
+## Project structure
+
+| File | Purpose |
+|---|---|
+| `sociometrie.py` | The app: GUI, input reading, data checks, anonymization, sheet generation |
+| `prepis.py` | Optional scan transcription via the Claude API |
+| `kontrola.py` | Independent recalculation and comparison with Excel values |
+| `tests/` | Automated tests on fictional data |
+| `ukazky/` | Examples (see above) |
+| `NÁVOD.txt` | Detailed user guide (Czech) |
+| `Spustit.bat`, `Instalovat knihovnu pro přepis.bat` | Windows launchers |
+
 ## Next steps
 
 - **Replace the Claude API with a local model** for scan transcription, so that all data,
   including the questionnaire images, stay on one machine and nothing leaves the school's
   computer.
 - **Build an evaluation standard** (see Verification, step 2) before wider use.
-
----
-
-# Sociometrie B-3 – vyhodnocovací arch (česky)
-
-**Autor:** Miroslav Lipták · GitHub: [@miroliptak](https://github.com/miroliptak)
-
-Lokální aplikace pro Windows, která z odpovědí sociometrického dotazníku B-3
-vytvoří kompletní excelový **vyhodnocovací arch** (7 listů, vše jako vzorce):
-
-| List | Obsah |
-|---|---|
-| Arch B-3 | hlavní arch: kladné pocity, sebehodnocení, pohled na třídu, kladné/záporné volby, orbity, vlastnosti z ot. 6, +, −, výraznost ve třídě (Σ), oblíbenost (φ), pořadí v oblíbenosti |
-| Odpovědi | přepis dotazníků (jediný zdroj dat; oprava se promítne všude) |
-| Volby ot1 / Volby ot2 | matice voleb, body, orbita, vzájemné volby |
-| Souhrn třídy | průměry, ot. 4 a 5 po řádcích, ot. 3, indexy pro sociogram |
-| Ot. 4, 5, 7 – procenta | četnosti a procenta |
-| Nejistoty přepisu | sporná místa přepisu |
-
-## Rychlé spuštění
-
-1. Nainstalujte Python 3.10 nebo novější z python.org.
-2. Dvakrát klikněte na `Instalovat knihovnu pro přepis.bat` (nainstaluje potřebné knihovny),
-   nebo spusťte `py -m pip install -r requirements.txt`.
-3. Dvakrát klikněte na `Spustit.bat` – otevře se aplikace.
-4. Klikněte na **Nová prázdná šablona…**, vyplňte seznam žáků a odpovědi a uložte.
-5. Vyberte vyplněnou šablonu a klikněte na **Vytvořit arch**. Se zaškrtnutým
-   **Anonymizovat** budou v archu kódy místo jmen a vznikne samostatný klíč.
-
-Podrobný postup: [NÁVOD.txt](NÁVOD.txt).
-
-Příkazová řádka:
-
-```
-py sociometrie.py vstup.xlsx [-o vystup.xlsx] [--seradit] [--anonym]
-py sociometrie.py --sablona prazdna_sablona.xlsx
-py sociometrie.py --prepis slozka_s_pdf [--seznam seznam.xlsx] [--jmena]
-```
-
-## Funkce
-
-- **Vstup:** vyplněná vstupní šablona (seznam žáků + odpovědi) nebo hotový arch.
-- **Kontrola dat:** upozorní na jména mimo seznam, neplatné hodnoty, volbu sebe sama…
-- **Anonymizace:** kódy *Žák 01, 02…* místo jmen + samostatný převodní klíč;
-  šablonu lze vyplňovat rovnou kódy.
-- **Automatický přepis skenů (volitelné, experimentální):** naskenované PDF dotazníky přečte
-  model Claude přes API a předvyplní šablonu ke kontrole. Kolonka se jménem se před
-  odesláním zabělí, seznam třídy se neodesílá, jména se přiřazují lokálně.
-
-## Z čeho výpočet vychází
-
-Výpočet se řídí *Postupem při vyhodnocování Dotazníku B-3*. Kde Postup není jednoznačný,
-platí tato pravidla:
-
-- Ot. 1 / 2: 1. místo 3 b., 2. místo 2 b., 3. místo 1 b.; víc jmen na jednom místě
-  = každé dostane body; stejné jméno na více místech = průměr bodů.
-- Ot. 4: zisk 0–5 (ne-ne-ano-ano-ano). Neempatický = ř. 1 „ano“ a ř. 2 „ne“.
-- Ot. 5: dotazník má škálu 1–6, součet je tedy 5–30 (Postup uvádí 5–35 a 1–7).
-- „+“ = body z ot. 1 + čárky z 1. sloupce ot. 6; „−“ = body z ot. 2 + čárky z 2. sloupce ot. 6.
-- Σ (výraznost ve třídě) = „+“ plus „−“; φ (oblíbenost) = „+“ minus „−“; pořadí v oblíbenosti
-  podle φ. (V Postupu se tyto hodnoty jmenují „atraktivita“ a „hierarchie“.)
-
-## Co nástroj nedělá
-
-- Nekreslí sociogram (připraví jen indexy pro něj).
-- Nedělá kvalitativní rozbor ani interpretaci výsledků.
-- Nenahrazuje odborný úsudek: za kontrolu dat i za závěry vždy odpovídá školní psycholog.
-- Automatický přepis rukopisu může obsahovat chyby; každou předvyplněnou šablonu je nutné
-  zkontrolovat podle originálů.
-
-## Ověření
-
-**Hotovo**
-
-- **Výpočet:** nástroj znovu vytvořil archy všech 12 dříve vyhodnocených tříd. Nové archy
-  byly přepočítány v LibreOffice a všechny vypočtené buňky na všech listech se shodovaly
-  s hodnotami v původních arších.
-- **Nezávislá kontrola:** `kontrola.py` spočítá hlavní arch v Pythonu, nezávisle na vzorcích
-  v Excelu. Výsledky souhlasily s původními archy u všech 12 tříd.
-- **Porovnání jmen:** volba se započítá jen přesnému jménu ze seznamu (hlas pro „Novák Jana“
-  se nezapočítá žákovi „Novák Jan“). U 12 tříd to dává stejné výsledky jako dřív.
-- **Anonymizace:** vyzkoušena na 9 třídách; výpočty beze změny, automatická kontrola nenašla
-  žádné jméno žáka (ani ve skloňovaných tvarech a s překlepy).
-- **Automatické testy:** složka `tests/` obsahuje 12 testů na vymyšlených datech (výpočet proti
-  ručně spočítaným hodnotám, přepočet vzorců v LibreOffice, je-li nainstalovaný, anonymizace,
-  šablony). Spuštění: `py -m unittest discover tests -v`.
-- **Přepis skenů:** vyzkoušen jen se simulovanými odpověďmi, na skutečných skenech zatím ne.
-
-**Návrh dalšího ověření**
-
-1. **Výpočet proti ručnímu vyhodnocení:** porovnat 2–3 vytvořené archy s archy vyhodnocenými
-   zcela ručně. Libovolný arch zkontrolujete takto: otevřít v Excelu, uložit a spustit
-   `py kontrola.py "<arch>.xlsx"`.
-2. **Přesnost přepisu (evaluační standard):** sestavit referenční sadu ručně přepsaných
-   a zkontrolovaných tříd a měřit přesnost po polích (jména v ot. 1/2/6, ot. 3, 4, 5, 7).
-   Před použitím v praxi stanovit minimální přijatelnou přesnost.
-3. **Anonymizace:** u každého anonymizovaného archu spustit automatickou kontrolu jmen
-   a před sdílením ručně projít volné poznámky.
-4. **Nezávislá kontrola:** jednu třídu nechat celou zkontrolovat druhým psychologem.
-
-## Ukázky (`ukazky/`)
-
-- `Prázdný dotazník B-3.pdf` – dotazník, ke kterému aplikace patří
-- `Vstupní šablona B-3 (prázdná).xlsx`
-- `Ukázka – vyplněná vstupní šablona (fiktivní třída).xlsx` – formát vstupu na **vymyšlené**
-  třídě (vytvoří ji `vytvor_fiktivni_tridu.py`)
-- `Ukázka – vyhodnocovací arch B-3 (skutečná třída, anonymizovaný).xlsx` – arch skutečně
-  vyhodnocené třídy, ze kterého je odstraněno vše kromě čísel potřebných k výpočtu: jména jsou
-  nahrazena kódy v náhodném pořadí, chybí název třídy, datum, pohlaví i všechny volné poznámky.
-
-## Ochrana osobních údajů
-
-Skeny, archy a klíče k anonymizaci do repozitáře **nepatří** – `.gitignore`
-je vylučuje (kromě složky `ukazky/`). API klíč se ukládá do
-`%APPDATA%\Sociometrie\nastaveni.json`, mimo repozitář.
-Přepis přes Claude API odesílá obrázky dotazníků (bez kolonky se jménem);
-jména spolužáků napsaná v odpovědích jsou obsahem dat a model je vidí.
-
-## Plán
-
-- Nahradit Claude API lokálním modelem, aby všechna data včetně skenů zůstala na jednom
-  počítači.
-- Vytvořit evaluační standard (viz Ověření, bod 2) před širším nasazením.
