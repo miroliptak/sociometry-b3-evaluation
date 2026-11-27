@@ -1,0 +1,90 @@
+SOCIOMETRIE B-3 – aplikace pro vyhodnocovací arch
+==================================================
+
+Co dělá
+-------
+Ze seznamu žáků a přepsaných odpovědí z dotazníků vytvoří kompletní
+"Vyhodnocovací arch B-3 – <třída>.xlsx" se 7 listy (Arch B-3, Odpovědi,
+Volby ot1, Volby ot2, Souhrn třídy, Ot. 4, 5, 7 – procenta, Nejistoty přepisu).
+Výsledky jsou vzorce – oprava v listu Odpovědi přepočítá celý arch.
+Běží offline, potřebuje jen Python (je nainstalovaný) a knihovnu openpyxl.
+
+Postup
+------
+1. Dvakrát klikněte na Spustit.bat.
+2. "Nová prázdná šablona…" – uložte si šablonu pro třídu a vyplňte ji:
+   - list Třída: název třídy, datum administrace (počet žáků nepovinný)
+   - list Seznam: VŠICHNI žáci třídy (i ti, kdo nevyplnili), "Příjmení Jméno",
+     pohlaví ch/d (nepovinné)
+   - list Odpovědi: jeden řádek = jeden dotazník; jména spolužáků přesně podle
+     seznamu, víc jmen v jedné kolonce oddělte středníkem
+     Ot.3 a–e | Ot.4 ano/ne | Ot.5 1–6 (3 i 4 = 3,5) | prázdné = bez odpovědi
+     Ot.7: popis, např. "a, d, e (ředitel)". Sloupce a)–e) (1 = zvoleno) můžete
+     nechat prázdné – vyplní se podle písmen v popisu. U sporných případů
+     (přeškrtnuté, nezakroužkované) je vyplňte ručně.
+   - list Poznámky: nepovinné obecné poznámky (jinak se použijí výchozí)
+3. V aplikaci vyberte vyplněnou šablonu a klikněte "Vytvořit arch".
+   Arch se uloží vedle vstupního souboru.
+4. Aplikace vypíše upozornění (jméno, které není v seznamu, neplatná hodnota…).
+   Zkontrolujte je – nepřiřazená jména se nezapočítají.
+
+Další možnosti
+--------------
+- Jako vstup lze vybrat i hotový arch (např. po opravách) – vytvoří se znovu
+  v aktuální podobě (uloží se jako "... (nový).xlsx").
+- Zaškrtnutím "Seřadit seznam" se žáci seřadí: chlapci, pak dívky, abecedně
+  (česky, Ch za H). Jinak platí pořadí ze šablony.
+- Vstupní soubor lze myší přetáhnout na Spustit.bat – arch se vytvoří hned.
+- Příkazová řádka:  py sociometrie.py vstup.xlsx [-o výstup.xlsx] [--seradit]
+
+Anonymizace
+-----------
+- Výstupní arch: zaškrtněte "Anonymizovat" – místo jmen budou kódy Žák 01, 02…
+  a vedle archu vznikne "Klíč k anonymizaci – <třída>.xlsx" (kód ↔ jméno).
+  Klíč uchovávejte odděleně a nesdílejte. Jména ve volných textech se nahradí
+  kódem nebo "[jméno]"; překlepy (např. "Lili") je nutné zkontrolovat ručně.
+- Vstupní šablona: sloupec Jméno v listu Seznam nechte prázdný a v Odpovědích
+  pište kódy ("Žák 05" nebo jen "5"). Na listu Třída vyplňte počet žáků.
+- Přepis skenů: kolonka "Jméno" na 1. straně se před odesláním zabělí,
+  seznam třídy ani názvy souborů se neodesílají, jména se přiřazují až na
+  tomto počítači. Při zaškrtnutém "Výsledek anonymně" (výchozí) je
+  předvyplněná šablona rovnou s kódy + klíč. Jména spolužáků napsaná
+  v odpovědích (ot.1, 2, 6) model vidět musí – jsou to přímo data.
+
+Automatický přepis skenů (Claude API)
+-------------------------------------
+Jednorázově:
+  a) Dvakrát klikněte na "Instalovat knihovnu pro přepis.bat".
+  b) Na console.anthropic.com si vytvořte API klíč (API Keys) a nabijte kredit.
+Použití:
+  1. V aplikaci (spodní část okna) vyberte složku s PDF dotazníky třídy
+     a vložte API klíč (uloží se do %APPDATA%\Sociometrie\nastaveni.json).
+  2. Máte-li oficiální seznam třídy, vyberte nahoře vstupní soubor se
+     seznamem (šablonu nebo starší arch) – jména se přiřadí přesně podle něj.
+     Bez seznamu se sestaví z dotazníků a z voleb spolužáků.
+  3. "Přepsat skeny" – nejdřív se otevře náhled horní části všech dotazníků tak,
+     jak se odešlou. Zkontrolujte, že jméno je všude zakryté a odpovědi ot.1
+     vidět; teprve pak potvrďte. PDF, která nejsou naskenovaný dotazník
+     (2 strany bez textové vrstvy), se přeskočí. Každý dotazník se pošle modelu Claude (cca 0,05–0,15 USD
+     za dotazník). Výsledek: "Vstup B-3 – <složka> (předvyplněno).xlsx" ve složce
+     s PDF.
+  4. ŽLUTÉ řádky = sporná místa (popis ve sloupci Poznámka k přepisu),
+     žlutá jména v Seznamu = doplněná z voleb spolužáků. Zkontrolujte je podle
+     originálů, opravte a pak klikněte "Vytvořit arch".
+Ručně psané odpovědi může model přečíst špatně – přepis vždy zkontrolujte.
+
+Kontrola výsledků
+-----------------
+Arch otevřete v Excelu, uložte a spusťte:  py kontrola.py "Vyhodnocovací arch B-3 – X.xlsx"
+Skript spočítá hlavní arch znovu v Pythonu a ohlásí každý rozdíl oproti Excelu.
+
+Pravidla výpočtu (podle posledních archů)
+-----------------------------------------
+- Jména se porovnávají přesně: započítá se jen celé jméno ze seznamu (víc jmen
+  oddělte středníkem). Dovětky jako "Novák Jan (někdy)" pište do poznámky.
+- Ot.1/Ot.2: 1. místo 3 b., 2. místo 2 b., 3. místo 1 b.; víc jmen na jednom
+  místě = každé dostane body; stejné jméno na více místech = průměr bodů.
+- Ot.5 škála 1–6 (součet 5–30); Ot.4 zisk 0–5 (ne-ne-ano-ano-ano).
+- Σ (výraznost ve třídě) = + a − sečtené; φ (oblíbenost) = + minus −;
+  pořadí v oblíbenosti podle φ.
+- Neempatický = ot.4 ř.1 "ano" a ř.2 "ne".

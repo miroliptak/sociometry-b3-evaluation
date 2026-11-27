@@ -1,0 +1,27 @@
+# Osobní údaje dětí NIKDY do repozitáře:
+# skeny dotazníků, archy, vstupní šablony, klíče k anonymizaci
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.zip
+Klíč*
+Náhled*.png
+
+# Výjimka: ukázky bez osobních údajů
+!ukazky/
+!ukazky/*.pdf
+!ukazky/*.xlsx
+
+# Nastavení / API klíč (aplikace ho ukládá do %APPDATA%, ale pro jistotu)
+nastaveni.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Excel dočasné soubory
+~$*

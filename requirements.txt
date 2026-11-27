@@ -1,0 +1,5 @@
+openpyxl>=3.1
+# jen pro automatický přepis skenů (prepis.py):
+anthropic
+pymupdf
+pillow
